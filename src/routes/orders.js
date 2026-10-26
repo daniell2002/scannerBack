@@ -57,13 +57,18 @@ router.get('/', requireAuth, async (req, res) => {
   if (period === 'today') {
     if (req.user.role !== 'admin' && !req.user.permissions?.includes('ordenes'))
       return forbidden(res, 'Sin acceso al módulo "ordenes"')
-    filter.scheduledAt = { $gte: startOfToday(), $lt: startOfTomorrow() }
+    // También las ingresadas hoy con una fecha anterior
+    filter.$and = [{ $or: [
+      { scheduledAt:  { $gte: startOfToday(), $lt: startOfTomorrow() } },
+      { registeredAt: { $gte: startOfToday(), $lt: startOfTomorrow() } },
+    ] }]
   }
 
   if (period === 'history') {
     if (req.user.role !== 'admin' && !req.user.permissions?.includes('historial'))
       return forbidden(res, 'Sin acceso al módulo "historial"')
-    filter.scheduledAt = { $lt: startOfToday() }
+    filter.scheduledAt  = { $lt: startOfToday() }
+    filter.registeredAt = { $not: { $gte: startOfToday() } }
   }
 
   if (status   && status   !== 'all') filter.status   = status
@@ -133,7 +138,7 @@ const orderPhotos = uploadPhoto.fields([
 ])
 
 router.post('/', requireAuth, requireModule('scanner'), orderPhotos, async (req, res) => {
-  const { code, product, sede, operator, line, batch, quantity, priority, attendedById } = req.body
+  const { code, product, sede, operator, line, batch, quantity, priority, attendedById, orderDate, dateReason } = req.body
   const files  = [...(req.files?.photos || []), ...(req.files?.photo || [])]
   const reject = (msg) => { files.forEach(discardUpload); return badRequest(res, msg) }
 
@@ -146,6 +151,16 @@ router.post('/', requireAuth, requireModule('scanner'), orderPhotos, async (req,
 
   if (req.user.role === 'admin' && !sede)
     return reject('La sede es requerida')
+
+  // Fecha de la orden (ISO): por defecto ahora; puede ser anterior (orden olvidada),
+  // nunca futura (se tolera un desfase de reloj de 5 min con el cliente)
+  const now  = new Date()
+  const date = orderDate ? new Date(orderDate) : now
+  if (Number.isNaN(date.getTime())) return reject('Fecha de la orden no válida')
+  if (date - now > 5 * 60 * 1000)   return reject('La fecha de la orden no puede ser futura')
+  // Ingresarla con otra fecha exige un motivo y queda en su trazabilidad
+  const backdated = date.toDateString() !== now.toDateString()
+  if (backdated && !dateReason?.trim()) return reject('Indica por qué la orden se ingresa con una fecha anterior')
 
   const normCode = code.trim().toUpperCase()
   const sedeCode = req.user.role !== 'admin' ? req.user.sede : sede
@@ -184,11 +199,17 @@ router.post('/', requireAuth, requireModule('scanner'), orderPhotos, async (req,
       priority:    priority || 'Media',
       photoUrl:    photoUrl || null,
       photos,
-      scheduledAt: new Date(),
-      updatedAt:   new Date(),
-      scannedAt:   new Date(),
+      scheduledAt: date,
+      registeredAt: now,
+      updatedAt:   now,
+      scannedAt:   date,
       scanCount:   1,
       pendingReview: req.user.role !== 'admin',
+      edits: backdated ? [{
+        at: now, byId: req.user.id, byName: req.user.name, byRole: req.user.role,
+        reason:  dateReason.trim(),
+        changes: { scheduledAt: { from: now, to: date } },
+      }] : [],
     })
   } catch (err) {
     // Dos registros del mismo código al mismo tiempo: el índice único frena al segundo
@@ -198,7 +219,14 @@ router.post('/', requireAuth, requireModule('scanner'), orderPhotos, async (req,
     if (!winner) throw err
     return duplicateResponse(res, winner, req.user)
   }
-  audit(req.user, 'crear', 'orden', { id: order.code, label: order.code, sede: order.sede })
+  // Si se ingresó con otra fecha, queda constancia también en el historial de actividad
+  audit(req.user, 'crear', 'orden', {
+    id: order.code, label: order.code, sede: order.sede,
+    ...(backdated && { changes: {
+      scheduledAt: { from: now, to: date },
+      reason:      { from: null, to: dateReason.trim() },
+    } }),
+  })
   notifyAdmins(order, false)
 
   created(res, order.toAPI())
@@ -424,6 +452,7 @@ router.delete('/:code', requireAuth, requireModule('eliminar_ordenes'), async (r
       product:    removed(order.product),
       attendedBy: removed(order.attendedBy || null),
       operator:   removed(order.operator),
+      scheduledAt: removed(order.scheduledAt),
       photos:     removed(photos),
       reason:     { from: null, to: reason },
     },

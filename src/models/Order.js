@@ -18,6 +18,9 @@ const orderSchema = new Schema({
   photoUrl:   { type: String, default: null }, // primera foto (compatibilidad)
   photos:      { type: [String], default: [] },  // todas las fotos de la orden
   scheduledAt: { type: Date, required: true },
+  // Cuándo se ingresó realmente. Difiere de scheduledAt si se registró con una
+  // fecha anterior (orden olvidada): ese día se ve en "órdenes del día".
+  registeredAt: { type: Date, default: null },
   updatedAt:   { type: Date, default: Date.now },
   scannedAt:   { type: Date, default: null },
   scanCount:   { type: Number, default: 0 },
@@ -62,6 +65,7 @@ orderSchema.methods.toAPI = function () {
     // Órdenes antiguas solo tienen photoUrl
     photos:      this.photos?.length ? this.photos : (this.photoUrl ? [this.photoUrl] : []),
     scheduledAt: this.scheduledAt,
+    registeredAt: this.registeredAt || this.scheduledAt,
     updatedAt:   this.updatedAt,
     scannedAt:   this.scannedAt,
     scanCount:   this.scanCount,
