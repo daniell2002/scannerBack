@@ -1,7 +1,9 @@
 import { Schema, model } from 'mongoose'
 
 const orderSchema = new Schema({
-  code:        { type: String, required: true, unique: true, uppercase: true },
+  // TEMPORAL: códigos repetidos permitidos (hay 2 iguales en sedes). Restaurar unique: true
+  // code:        { type: String, required: true, unique: true, uppercase: true },
+  code:        { type: String, required: true, index: true, uppercase: true },
   product:     { type: String, required: true },
   line:        { type: String, default: '' },
   batch:       { type: String, required: true },

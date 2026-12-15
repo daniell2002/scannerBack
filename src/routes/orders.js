@@ -178,10 +178,12 @@ router.post('/', requireAuth, requireModule('scanner'), orderPhotos, async (req,
 
   // Un código ya registrado no se vuelve a registrar: se responde quién y cuándo
   // lo registró. (Para corregirla, el admin la edita o la elimina.)
-  if (existing) {
-    files.forEach(discardUpload)
-    return duplicateResponse(res, existing, req.user)
-  }
+  // TEMPORAL: validación de código repetido desactivada (hay 2 iguales en sedes)
+  // if (existing) {
+  //   files.forEach(discardUpload)
+  //   return duplicateResponse(res, existing, req.user)
+  // }
+  void existing
 
   let order
   try {
@@ -254,8 +256,9 @@ router.patch('/:code/correct', requireAuth, requireModule('editar_ordenes'), ord
     const newCode = req.body.code.trim().toUpperCase()
     if (!newCode) return reject('El código es requerido')
     if (newCode !== order.code) {
-      const taken = await Order.findOne({ code: newCode })
-      if (taken) { files.forEach(discardUpload); return duplicateResponse(res, taken, req.user) }
+      // TEMPORAL: validación de código repetido desactivada (hay 2 iguales en sedes)
+      // const taken = await Order.findOne({ code: newCode })
+      // if (taken) { files.forEach(discardUpload); return duplicateResponse(res, taken, req.user) }
       updates.code = newCode
     }
   }
