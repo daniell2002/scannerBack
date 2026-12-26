@@ -8,9 +8,9 @@ const auditSchema = new Schema({
   actorName: { type: String, default: 'Sistema' },
   actorRole: { type: String, default: '' },
   sede:      { type: String, default: null },
-  // crear | editar | eliminar | restablecer | ingresar | recuperar
+  // crear | editar | eliminar | restablecer | ingresar | recuperar | descargar
   action:    { type: String, required: true },
-  // orden | usuario | sede | observacion | sesion
+  // orden | usuario | sede | observacion | sesion | respaldo
   entity:    { type: String, required: true },
   entityId:  { type: String, default: '' },
   // Texto corto para la tabla, p. ej. "OP-1234" o "Juan Pérez"

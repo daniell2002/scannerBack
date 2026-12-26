@@ -10,6 +10,8 @@ export const MODULES = [
   'sedes', 'usuarios',
   // Permisos sin página propia: corregir y eliminar órdenes ya registradas
   'editar_ordenes', 'eliminar_ordenes',
+  // Descargar la base de datos completa (todas las sedes)
+  'respaldo',
 ]
 
 // Módulos que los operarios tenían incluidos antes de que fueran asignables

@@ -11,6 +11,7 @@ import usersRoutes    from './routes/users.js'
 import feedbackRoutes from './routes/feedback.js'
 import auditRoutes    from './routes/audit.js'
 import eventsRoutes   from './routes/events.js'
+import backupRoutes   from './routes/backup.js'
 import swaggerUi      from 'swagger-ui-express'
 import openapiSpec    from './docs/openapi.js'
 
@@ -45,6 +46,7 @@ app.use('/api/users',  usersRoutes)
 app.use('/api/feedback', feedbackRoutes)
 app.use('/api/audit',  auditRoutes)
 app.use('/api/events', eventsRoutes)
+app.use('/api/backup', backupRoutes)
 
 app.get('/api/health', (_, res) => res.json({ status: 'ok' }))
 

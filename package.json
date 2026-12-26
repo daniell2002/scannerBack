@@ -6,9 +6,10 @@
   "main": "src/app.js",
   "scripts": {
     "start": "node src/app.js",
-    "dev": "node --watch src/app.js",
+    "dev": "node --watch --env-file=.env.development src/app.js",
     "reset-password": "node src/scripts/reset-password.js",
-    "shared-email": "node src/scripts/shared-email.js"
+    "shared-email": "node src/scripts/shared-email.js",
+    "restore-backup": "node src/scripts/restore-backup.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

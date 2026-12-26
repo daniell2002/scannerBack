@@ -47,6 +47,7 @@ export default {
     { name: 'Órdenes', description: 'Registro, consulta y revisión de órdenes de producción.' },
     { name: 'Observaciones', description: 'Retroalimentación del admin al supervisor que registró la orden.' },
     { name: 'Actividad', description: 'Registro de quién creó, editó o eliminó cada elemento (solo admin).' },
+    { name: 'Respaldo', description: 'Copia completa de la base de datos. Requiere el módulo `respaldo`.' },
     { name: 'Tiempo real', description: 'Avisos instantáneos (Server-Sent Events).' },
   ],
   components: {
@@ -195,6 +196,17 @@ export default {
         summary: 'Crear contraseña nueva con el enlace del correo',
         requestBody: { required: true, content: json({ type: 'object', required: ['token', 'newPassword'], properties: { token: { type: 'string' }, newPassword: { type: 'string', minLength: 8 } } }) },
         responses: { 200: msg('Contraseña actualizada'), 400: msg('Enlace vencido o contraseña no válida') },
+      },
+    },
+    '/api/backup/info': {
+      get: { tags: ['Respaldo'], security: bearer, summary: 'Contenido del respaldo y última descarga completa', responses: { 200: { description: 'Colecciones con su cantidad de registros, fotos y último respaldo' }, 401: e401, 403: e403 } },
+    },
+    '/api/backup': {
+      get: {
+        tags: ['Respaldo'], security: bearer,
+        summary: 'Descargar la base de datos completa y las fotos',
+        description: 'Archivo `.ndjson.gz` con todas las colecciones y las fotos de `uploads/`. Queda en el historial de actividad. Se restaura con `npm run restore-backup`.',
+        responses: { 200: { description: 'Respaldo', content: { 'application/gzip': { schema: { type: 'string', format: 'binary' } } } }, 401: e401, 403: e403 },
       },
     },
     '/api/audit': {

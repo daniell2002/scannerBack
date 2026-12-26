@@ -9,4 +9,5 @@ COPY . .
 
 EXPOSE 3000
 
-CMD ["npm", "run", "dev"]
+# No usa "npm run dev": ese comando es para la base local (.env.development)
+CMD ["node", "--watch", "src/app.js"]
